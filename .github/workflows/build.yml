@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: build-${{ github.ref }}
@@ -25,14 +26,14 @@ jobs:
   assets:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with: { python-version: "3.12" }
       - name: Make generated assets (vocabulary, icons, fonts)
         run: |
           pip install pillow
           python tools/make_assets.py 2>&1 | tee assets.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: res
           path: |
@@ -41,7 +42,7 @@ jobs:
             res/icon.ico
             res/icon.icns
             res/fonts/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with: { name: log-assets, path: assets.log }
 
@@ -53,8 +54,8 @@ jobs:
         include:
           - { rid: win-x64, os: windows-latest, pkg: windows-x64, test: true }
           - { rid: win-arm64, os: windows-latest, pkg: windows-arm64, test: false }
-          - { rid: osx-arm64, os: macos-14, pkg: macos-arm64, test: true }
-          - { rid: osx-x64, os: macos-14, pkg: macos-x64, test: false }
+          - { rid: osx-arm64, os: macos-latest, pkg: macos-arm64, test: true }
+          - { rid: osx-x64, os: macos-latest, pkg: macos-x64, test: false }
           - { rid: linux-x64, os: ubuntu-22.04, pkg: linux-x64, test: true }
           - { rid: linux-arm64, os: ubuntu-22.04, pkg: linux-arm64, test: false }
     runs-on: ${{ matrix.os }}
@@ -62,10 +63,10 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
         with: { name: res, path: res }
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with: { dotnet-version: "8.0.x" }
 
       - name: Publish installer and app
@@ -132,11 +133,11 @@ jobs:
           esac
           ls -la WhisperX-Lite-*
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: pkg-${{ matrix.pkg }}
           path: WhisperX-Lite-*
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: log-${{ matrix.rid }}
@@ -146,10 +147,10 @@ jobs:
     needs: assets
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
         with: { name: res, path: res }
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with: { dotnet-version: "8.0.x" }
       - name: Screenshots
         run: |
@@ -157,7 +158,7 @@ jobs:
           mkdir -p logs screens
           export HOME="$RUNNER_TEMP/home"; mkdir -p "$HOME"
           dotnet run -c Release --project tests/Screens/Screens.csproj -- "$PWD/screens" 2>&1 | tee logs/screens.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: screens
@@ -172,8 +173,8 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
         with: { path: got }
       - name: Results to the ci-logs branch
         run: |
@@ -188,6 +189,9 @@ jobs:
             echo "screens=${{ needs.screens.result }}"
             echo "packages:"; ls -la got/pkg-*/ 2>/dev/null || true
           } > ci/STATUS
+          gh run view "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" --json jobs \
+            --jq '.jobs[] | "\(.name): \(.conclusion // .status)" + ([.steps[] | select(.conclusion != "success" and .conclusion != "skipped") | "  step \(.name): \(.conclusion // .status)"] | if length > 0 then "\n" + join("\n") else "" end)' \
+            >> ci/STATUS 2>&1 || true
           cat ci/STATUS
           cd ci
           git init -q -b ci-logs

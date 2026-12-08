@@ -25,8 +25,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { id: macos-arm64, os: macos-14 }
-          - { id: macos-x64, os: macos-14 }
+          - { id: macos-arm64, os: macos-latest }
+          - { id: macos-x64, os: macos-latest }
           - { id: linux-x64, os: ubuntu-22.04 }
           - { id: linux-arm64, os: ubuntu-22.04-arm }
     runs-on: ${{ matrix.os }}
@@ -53,6 +53,8 @@ jobs:
       - name: Configure
         shell: bash
         run: |
+          mkdir -p logs
+          exec > >(tee logs/configure-${{ matrix.id }}.log) 2>&1
           common="-G Ninja -DCMAKE_BUILD_TYPE=Release -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF -DWHISPER_SDL2=OFF -DWHISPER_CURL=OFF -DGGML_NATIVE=OFF"
           case "${{ matrix.id }}" in
             macos-arm64)
@@ -71,7 +73,10 @@ jobs:
           esac
 
       - name: Build
-        run: cmake --build build -j 4 --target whisper-cli whisper-vad-speech-segments whisper-quantize parakeet-cli
+        shell: bash
+        run: |
+          set -o pipefail
+          cmake --build build -j 4 --target whisper-cli whisper-vad-speech-segments whisper-quantize parakeet-cli 2>&1 | tee logs/build-${{ matrix.id }}.log | tail -n 40
 
       - name: Package
         shell: bash
@@ -107,24 +112,32 @@ jobs:
           curl -fsSL -o tiny.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin
           ./pkg/whisper-cli -m tiny.bin -f silence.wav -nt 2>&1 | tail -n 20
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: whisper-${{ matrix.id }}
           path: whisper-*.tar.gz
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: enginelog-${{ matrix.id }}
+          path: logs/
 
   release:
     needs: build
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v6
         with:
           path: dist
+          pattern: whisper-*
           merge-multiple: true
       - name: Publish engines-${{ env.WHISPER_TAG }}
         run: |
           ls -la dist
+          ls dist/*.tar.gz > /dev/null 2>&1 || { echo "nothing was built"; exit 1; }
           tag="engines-$WHISPER_TAG"
           if gh release view "$tag" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release upload "$tag" dist/* --clobber -R "$GITHUB_REPOSITORY"
@@ -133,3 +146,36 @@ jobs:
               --title "Speech engines (whisper.cpp $WHISPER_TAG)" \
               --notes "Builds of whisper.cpp $WHISPER_TAG for macOS and Linux, used by the installer. Not needed directly."
           fi
+
+  report:
+    needs: [build, release]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          path: got
+          pattern: enginelog-*
+      - name: Results to the ci-engines branch
+        run: |
+          mkdir -p ci/logs
+          find got -type f -name '*.log' -exec cp {} ci/logs/ \; || true
+          {
+            echo "commit=$GITHUB_SHA"
+            echo "build=${{ needs.build.result }}"
+            echo "release=${{ needs.release.result }}"
+            gh run view "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" --json jobs --jq '.jobs[] | "\(.name): \(.conclusion // .status)"' || true
+          } > ci/STATUS
+          cat ci/STATUS
+          cd ci
+          git init -q -b ci-engines
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git commit -q -m "engine build results"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-engines
