@@ -1,0 +1,30 @@
+# Corrections for your videos (used by "Fix my words").
+# This is only an EXAMPLE. Replace it with the words of your own subject.
+#
+# One rule per line:   wrong spelling | another wrong spelling => right text
+# "=>?" marks a guess: it is still changed, and listed in the log so you can check it.
+# A space at the very start or end of a text is written as \s .
+# Rules are applied from top to bottom. Lines starting with # are ignored.
+# Save this file as UTF-8.
+#
+# Tip: the right-hand words are also used as hints for Persian models when
+# "Hint my words to the model" is switched on.
+
+# ---- names the model often splits or misspells
+اینستا گرام | اینیستاگرام => اینستاگرام
+یو تیوب | یوتوب | یوتیپ => یوتیوب
+تلگرم | تلیگرام => تلگرام
+واتس آپ | واتساپ => واتس‌اپ
+گوگل درایو | گوگل درایف => گوگل‌درایو
+
+# ---- technical words
+هوش مثنوعی | هوش مصنوئی => هوش مصنوعی
+پایتن | پایتان => پایتون
+پاور پوینت => پاورپوینت
+
+# ---- English words written in Persian letters, changed to English
+وی پی ان | ویپیان => VPN
+ای پی آی | اِی‌پی‌آی => API
+
+# ---- a guess, shown in the log so you can check it
+مدلز =>? مدل‌ها
