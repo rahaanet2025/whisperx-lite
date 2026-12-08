@@ -39,6 +39,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential cmake ninja-build
+          if [ "${{ matrix.id }}" = linux-arm64 ]; then
+            # the newest ARM processor variants (armv9.2, SME) need GCC 14
+            sudo add-apt-repository -y ppa:ubuntu-toolchain-r/test
+            sudo apt-get update
+            sudo apt-get install -y gcc-14 g++-14
+          fi
           if [ "${{ matrix.id }}" = linux-x64 ]; then
             wget -qO - https://packages.lunarg.com/lunarg-signing-key-pub.asc | sudo apt-key add -
             sudo wget -qO /etc/apt/sources.list.d/lunarg-vulkan-jammy.list https://packages.lunarg.com/vulkan/lunarg-vulkan-jammy.list
@@ -68,7 +74,11 @@ jobs:
               cmake -S src -B build $common -DBUILD_SHARED_LIBS=ON -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_VULKAN=ON \
                 -DCMAKE_INSTALL_RPATH='$ORIGIN' -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON ;;
             linux-arm64)
-              cmake -S src -B build $common -DBUILD_SHARED_LIBS=ON -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON \
+              # GCC 14's C++ library is linked in, and ggml's own thread pool replaces OpenMP,
+              # so the programs still run on Ubuntu 22.04 and Debian 12
+              CC=gcc-14 CXX=g++-14 cmake -S src -B build $common -DBUILD_SHARED_LIBS=ON -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON \
+                -DGGML_OPENMP=OFF -DCMAKE_EXE_LINKER_FLAGS="-static-libstdc++ -static-libgcc" \
+                -DCMAKE_SHARED_LINKER_FLAGS="-static-libstdc++ -static-libgcc" \
                 -DCMAKE_INSTALL_RPATH='$ORIGIN' -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON ;;
           esac
 
@@ -91,7 +101,7 @@ jobs:
           ls -la pkg
           if [ "${RUNNER_OS}" = Linux ]; then
             for f in pkg/whisper-cli pkg/parakeet-cli; do readelf -d "$f" | grep -E 'RPATH|RUNPATH|NEEDED' || true; done
-            objdump -T pkg/whisper-cli | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -n 1
+            for f in pkg/*; do objdump -T "$f" 2>/dev/null | grep -o 'GLIBC_[0-9.]*\|GLIBCXX_[0-9.]*' ; done | sort -Vu | tail -n 4
           else
             otool -L pkg/whisper-cli
             codesign --force --sign - pkg/whisper-cli pkg/whisper-vad-speech-segments pkg/whisper-quantize pkg/parakeet-cli
@@ -136,6 +146,8 @@ jobs:
           merge-multiple: true
       - name: Publish engines-${{ env.WHISPER_TAG }}
         run: |
+          mkdir -p logs
+          exec > >(tee logs/release.log) 2>&1
           ls -la dist
           ls dist/*.tar.gz > /dev/null 2>&1 || { echo "nothing was built"; exit 1; }
           tag="engines-$WHISPER_TAG"
@@ -146,6 +158,11 @@ jobs:
               --title "Speech engines (whisper.cpp $WHISPER_TAG)" \
               --notes "Builds of whisper.cpp $WHISPER_TAG for macOS and Linux, used by the installer. Not needed directly."
           fi
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: enginelog-release
+          path: logs/
 
   report:
     needs: [build, release]
