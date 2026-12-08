@@ -1,0 +1,213 @@
+# Builds the installer (wxl-setup) and the app for every system, tests them,
+# takes screenshots, publishes the results to the "ci-logs" branch, and makes
+# a release with one download per system.
+name: build
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: [".github/workflows/engines.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1"
+
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Make generated assets (vocabulary, icons, fonts)
+        run: |
+          pip install pillow
+          python tools/make_assets.py 2>&1 | tee assets.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: res
+          path: |
+            res/vocab_mel128.bin
+            res/icon.png
+            res/icon.ico
+            res/icon.icns
+            res/fonts/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: log-assets, path: assets.log }
+
+  build:
+    needs: assets
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: win-x64, os: windows-latest, pkg: windows-x64, test: true }
+          - { rid: win-arm64, os: windows-latest, pkg: windows-arm64, test: false }
+          - { rid: osx-arm64, os: macos-14, pkg: macos-arm64, test: true }
+          - { rid: osx-x64, os: macos-14, pkg: macos-x64, test: false }
+          - { rid: linux-x64, os: ubuntu-22.04, pkg: linux-x64, test: true }
+          - { rid: linux-arm64, os: ubuntu-22.04, pkg: linux-arm64, test: false }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: res, path: res }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "8.0.x" }
+
+      - name: Publish installer and app
+        run: |
+          set -o pipefail
+          mkdir -p logs
+          P="-c Release -r ${{ matrix.rid }} --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none"
+          dotnet publish src/Setup/Setup.csproj $P -o out/setup 2>&1 | tee logs/setup-${{ matrix.rid }}.log
+          dotnet publish src/App/App.csproj $P -o out/app 2>&1 | tee logs/app-${{ matrix.rid }}.log
+          ls -la out/setup out/app
+
+      - name: Self-test
+        if: matrix.test
+        run: |
+          set -o pipefail
+          ./out/setup/wxl-setup selftest 2>&1 | tee logs/selftest-${{ matrix.rid }}.log
+          ./out/setup/wxl-setup version 2>&1 | tee -a logs/selftest-${{ matrix.rid }}.log
+
+      - name: No build paths in the programs
+        run: |
+          set -o pipefail
+          bad=0
+          for f in out/setup/* out/app/*; do
+            [ -f "$f" ] || continue
+            if grep -a -q -E "/home/runner|/Users/runner|D:\\\\a\\\\|C:\\\\Users\\\\runneradmin" "$f"; then echo "build path inside $f"; bad=1; fi
+          done
+          exit $bad
+
+      - name: Package
+        run: |
+          set -e
+          name="WhisperX-Lite-${{ matrix.pkg }}"
+          d="dist/WhisperX-Lite"
+          mkdir -p "$d/app"
+          cp out/setup/wxl-setup* "$d/"
+          cp README.md README.fa.md README.tr.md LICENSE "$d/"
+          cp res/trading-words.example.txt res/icon.png "$d/"
+          case "${{ matrix.rid }}" in
+            win-*)
+              cp out/app/* "$d/app/"
+              cp res/launchers/Install.bat "$d/"
+              (cd dist && 7z a -tzip -mx=9 "../$name.zip" WhisperX-Lite > /dev/null)
+              ;;
+            osx-*)
+              b="$d/app/WhisperX Lite.app/Contents"
+              mkdir -p "$b/MacOS" "$b/Resources"
+              cp out/app/* "$b/MacOS/"
+              cp res/icon.icns "$b/Resources/icon.icns"
+              ver=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
+              sed "s/@VERSION@/$ver/g" res/Info.plist > "$b/Info.plist"
+              chmod +x "$b/MacOS/WhisperXLite"
+              codesign --force --deep --sign - "$d/app/WhisperX Lite.app"
+              codesign --force --sign - "$d/wxl-setup"
+              cp res/launchers/Install.command "$d/"
+              chmod +x "$d/wxl-setup" "$d/Install.command"
+              tar -czf "$name.tar.gz" -C dist WhisperX-Lite
+              ;;
+            linux-*)
+              cp out/app/* "$d/app/"
+              cp res/launchers/Install.sh "$d/"
+              chmod +x "$d/wxl-setup" "$d/Install.sh" "$d/app/WhisperXLite"
+              tar -czf "$name.tar.gz" -C dist WhisperX-Lite
+              ;;
+          esac
+          ls -la WhisperX-Lite-*
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pkg-${{ matrix.pkg }}
+          path: WhisperX-Lite-*
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: log-${{ matrix.rid }}
+          path: logs/
+
+  screens:
+    needs: assets
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: res, path: res }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "8.0.x" }
+      - name: Screenshots
+        run: |
+          set -o pipefail
+          mkdir -p logs screens
+          export HOME="$RUNNER_TEMP/home"; mkdir -p "$HOME"
+          dotnet run -c Release --project tests/Screens/Screens.csproj -- "$PWD/screens" 2>&1 | tee logs/screens.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: |
+            screens/
+            logs/
+
+  publish:
+    needs: [assets, build, screens]
+    if: always()
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: got }
+      - name: Results to the ci-logs branch
+        run: |
+          mkdir -p ci/logs ci/screens
+          find got -path '*log*' -type f -name '*.log' -exec cp {} ci/logs/ \; || true
+          find got -type f -name '*.png' -exec cp {} ci/screens/ \; || true
+          {
+            echo "commit=$GITHUB_SHA"
+            echo "run=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "assets=${{ needs.assets.result }}"
+            echo "build=${{ needs.build.result }}"
+            echo "screens=${{ needs.screens.result }}"
+            echo "packages:"; ls -la got/pkg-*/ 2>/dev/null || true
+          } > ci/STATUS
+          cat ci/STATUS
+          cd ci
+          git init -q -b ci-logs
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git commit -q -m "CI results"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-logs
+
+      - name: Release
+        if: needs.build.result == 'success' && github.ref == 'refs/heads/main'
+        run: |
+          ver=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
+          tag="v$ver"
+          mkdir -p dist
+          cp got/pkg-*/WhisperX-Lite-* dist/
+          (cd dist && sha256sum WhisperX-Lite-* > SHA256SUMS.txt)
+          ls -la dist
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" dist/* --clobber
+          else
+            gh release create "$tag" dist/* --target "$GITHUB_SHA" --latest --title "WhisperX Lite $ver" --notes-file .github/release-notes.md
+          fi

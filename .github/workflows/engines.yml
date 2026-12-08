@@ -1,0 +1,135 @@
+# Builds the speech engine (whisper.cpp) for systems that have no ready-made
+# upstream build with everything we need, and publishes them as the
+# "engines-<tag>" release that the installer downloads from.
+#   macOS arm64  : Metal (Apple graphics), static
+#   macOS x64    : processor only, static
+#   Linux x64    : Vulkan + every processor variant, loaded at run time
+#   Linux arm64  : every processor variant, loaded at run time
+name: engines
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/engines.yml"]
+
+permissions:
+  contents: write
+
+env:
+  WHISPER_TAG: b5454
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { id: macos-arm64, os: macos-14 }
+          - { id: macos-x64, os: macos-14 }
+          - { id: linux-x64, os: ubuntu-22.04 }
+          - { id: linux-arm64, os: ubuntu-22.04-arm }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Get whisper.cpp
+        run: git clone --depth 1 --branch "$WHISPER_TAG" https://github.com/ggml-org/whisper.cpp src
+
+      - name: Tools (Linux)
+        if: startsWith(matrix.id, 'linux')
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build
+          if [ "${{ matrix.id }}" = linux-x64 ]; then
+            wget -qO - https://packages.lunarg.com/lunarg-signing-key-pub.asc | sudo apt-key add -
+            sudo wget -qO /etc/apt/sources.list.d/lunarg-vulkan-jammy.list https://packages.lunarg.com/vulkan/lunarg-vulkan-jammy.list
+            sudo apt-get update
+            sudo apt-get install -y vulkan-sdk
+          fi
+
+      - name: Tools (macOS)
+        if: startsWith(matrix.id, 'macos')
+        run: brew install ninja || true
+
+      - name: Configure
+        shell: bash
+        run: |
+          common="-G Ninja -DCMAKE_BUILD_TYPE=Release -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF -DWHISPER_SDL2=OFF -DWHISPER_CURL=OFF -DGGML_NATIVE=OFF"
+          case "${{ matrix.id }}" in
+            macos-arm64)
+              cmake -S src -B build $common -DBUILD_SHARED_LIBS=OFF -DGGML_METAL=ON -DGGML_METAL_EMBED_LIBRARY=ON \
+                -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3 ;;
+            macos-x64)
+              cmake -S src -B build $common -DBUILD_SHARED_LIBS=OFF -DGGML_METAL=OFF -DGGML_BLAS=ON \
+                -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON \
+                -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3 ;;
+            linux-x64)
+              cmake -S src -B build $common -DBUILD_SHARED_LIBS=ON -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_VULKAN=ON \
+                -DCMAKE_INSTALL_RPATH='$ORIGIN' -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON ;;
+            linux-arm64)
+              cmake -S src -B build $common -DBUILD_SHARED_LIBS=ON -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON \
+                -DCMAKE_INSTALL_RPATH='$ORIGIN' -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON ;;
+          esac
+
+      - name: Build
+        run: cmake --build build -j 4 --target whisper-cli whisper-vad-speech-segments whisper-quantize parakeet-cli
+
+      - name: Package
+        shell: bash
+        run: |
+          mkdir -p pkg
+          cp build/bin/whisper-cli build/bin/whisper-vad-speech-segments build/bin/whisper-quantize build/bin/parakeet-cli pkg/
+          # shared builds: every library and every run-time backend next to the programs
+          find build -type f \( -name 'lib*.so*' -o -name 'lib*.dylib' \) -exec cp -P {} pkg/ \; || true
+          find build -type l \( -name 'lib*.so*' -o -name 'lib*.dylib' \) -exec cp -P {} pkg/ \; || true
+          cp src/LICENSE pkg/LICENSE-whisper.cpp.txt
+          echo "whisper.cpp $WHISPER_TAG, ${{ matrix.id }}" > pkg/BUILD.txt
+          ls -la pkg
+          if [ "${RUNNER_OS}" = Linux ]; then
+            for f in pkg/whisper-cli pkg/parakeet-cli; do readelf -d "$f" | grep -E 'RPATH|RUNPATH|NEEDED' || true; done
+            objdump -T pkg/whisper-cli | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -n 1
+          else
+            otool -L pkg/whisper-cli
+            codesign --force --sign - pkg/whisper-cli pkg/whisper-vad-speech-segments pkg/whisper-quantize pkg/parakeet-cli
+          fi
+          ./pkg/whisper-cli --help > /dev/null 2>&1 || ./pkg/whisper-cli --help 2>&1 | tail -n 5 || true
+          tar -czf "whisper-$WHISPER_TAG-${{ matrix.id }}.tar.gz" -C pkg .
+
+      - name: Smoke test (native systems)
+        if: matrix.id != 'macos-x64'
+        continue-on-error: true
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import struct, wave
+          w = wave.open("silence.wav", "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000)
+          w.writeframes(b"\0\0" * 16000); w.close()
+          PY
+          curl -fsSL -o tiny.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin
+          ./pkg/whisper-cli -m tiny.bin -f silence.wav -nt 2>&1 | tail -n 20
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: whisper-${{ matrix.id }}
+          path: whisper-*.tar.gz
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish engines-${{ env.WHISPER_TAG }}
+        run: |
+          ls -la dist
+          tag="engines-$WHISPER_TAG"
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$tag" dist/* --clobber -R "$GITHUB_REPOSITORY"
+          else
+            gh release create "$tag" dist/* -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
+              --title "Speech engines (whisper.cpp $WHISPER_TAG)" \
+              --notes "Builds of whisper.cpp $WHISPER_TAG for macOS and Linux, used by the installer. Not needed directly."
+          fi
