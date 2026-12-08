@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <Version>2.0.0</Version>
+    <Company>WhisperX Lite</Company>
+    <Product>WhisperX Lite</Product>
+    <Copyright>WhisperX Lite contributors</Copyright>
+    <Deterministic>true</Deterministic>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- no build machine paths in the programs -->
+    <PathMap>$(MSBuildThisFileDirectory)=/src/</PathMap>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+</Project>

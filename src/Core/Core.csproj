@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>WhisperLite.Core</AssemblyName>
+    <RootNamespace>WhisperLite</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <NoWarn>CA1416;CS8632</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- made by tools/make_assets.py from OpenAI's whisper assets -->
+    <EmbeddedResource Include="../../res/vocab_mel128.bin" LogicalName="vocab_mel128.bin" />
+  </ItemGroup>
+</Project>
