@@ -203,16 +203,24 @@ jobs:
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-logs
 
       - name: Release
-        if: needs.build.result == 'success' && github.ref == 'refs/heads/main'
+        # Each system's package is published as soon as it is built and tested; a system
+        # whose runner was not available this time is added by the next run.
+        if: github.ref == 'refs/heads/main' && needs.assets.result == 'success'
         run: |
           ver=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
           tag="v$ver"
           mkdir -p dist
-          cp got/pkg-*/WhisperX-Lite-* dist/
-          (cd dist && sha256sum WhisperX-Lite-* > SHA256SUMS.txt)
+          cp got/pkg-*/WhisperX-Lite-* dist/ 2>/dev/null || true
+          ls dist/WhisperX-Lite-* > /dev/null 2>&1 || { echo "no packages"; exit 0; }
           ls -la dist
           if gh release view "$tag" > /dev/null 2>&1; then
+            # keep the checksums of packages built earlier, replace those built now
+            gh release download "$tag" -p SHA256SUMS.txt -D old > /dev/null 2>&1 || true
+            (cd dist && sha256sum WhisperX-Lite-* > new.txt)
+            { [ -f old/SHA256SUMS.txt ] && grep -v -F -f <(awk '{print $2}' dist/new.txt) old/SHA256SUMS.txt; cat dist/new.txt; } | sort -k2 > dist/SHA256SUMS.txt
+            rm dist/new.txt
             gh release upload "$tag" dist/* --clobber
           else
+            (cd dist && sha256sum WhisperX-Lite-* > SHA256SUMS.txt)
             gh release create "$tag" dist/* --target "$GITHUB_SHA" --latest --title "WhisperX Lite $ver" --notes-file .github/release-notes.md
           fi
