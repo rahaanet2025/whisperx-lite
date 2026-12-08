@@ -257,7 +257,25 @@ namespace WhisperLite.App
         }
 
         static PathIcon Glyph(string data, double size = 16) =>
-            new PathIcon { Data = StreamGeometry.Parse(data), Width = size, Height = size };
+            new PathIcon { Data = StreamGeometry.Parse(data), Width = size, Height = size, FlowDirection = FlowDirection.LeftToRight };
+
+        // Latin text (file names, engine messages) inside a right-to-left window: keep it
+        // left-to-right so numbers and words stay in order, but aligned to the right.
+        public static void Bidi(TextBlock t, string text, bool rtlWindow)
+        {
+            t.Text = text;
+            bool persian = text != null && text.Any(c => c >= (char)0x0600 && c <= (char)0x06FF);
+            if (rtlWindow && !persian)
+            {
+                t.FlowDirection = FlowDirection.LeftToRight;
+                t.TextAlignment = TextAlignment.Right;
+            }
+            else
+            {
+                t.ClearValue(FlowDirectionProperty);
+                t.ClearValue(TextBlock.TextAlignmentProperty);
+            }
+        }
 
         const string GPlus = "M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z";
         const string GFolder = "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z";
@@ -570,7 +588,7 @@ namespace WhisperLite.App
             {
                 string code = l;
                 var b = new ToggleButton { Content = Strings.Get(code, "self"), IsChecked = UiLang == code, Padding = new Thickness(10, 4) };
-                b.Click += (s, e) => { UiLang = code; SaveSettings(); Build(); ApplyTheme(); };
+                b.Click += (s, e) => { UiLang = code; if (worker == null) statusT = ""; SaveSettings(); Build(); ApplyTheme(); };
                 langs.Children.Add(b);
             }
             p.Children.Add(langs);
@@ -726,6 +744,7 @@ namespace WhisperLite.App
             appearance = theme;
             accent = accentIndex;
             logVisible = showLog;
+            statusT = "";
             if (showLog && logText.Length == 0)
             {
                 logText.Append("---- 2026-01-01 10:00  model: Persian givia turbo\n");
@@ -938,7 +957,7 @@ namespace WhisperLite.App
                         current.Progress = frac;
                         statusBar.Value = frac;
                     });
-                    engine.Preview = t => Dispatcher.UIThread.Post(() => { statusDetail.Text = t; });
+                    engine.Preview = t => Dispatcher.UIThread.Post(() => Bidi(statusDetail, t, UiLang == "fa"));
                     AddLogSafe(current.Name);
                     var r = engine.Run(current.Path, o);
                     Dispatcher.UIThread.Invoke(() =>
@@ -1046,7 +1065,8 @@ namespace WhisperLite.App
             mark = new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(5), Margin = new Thickness(2, 5, 10, 0), VerticalAlignment = VerticalAlignment.Top };
             Grid.SetRowSpan(mark, 3);
             g.Children.Add(mark);
-            name = new TextBlock { Text = j.Name, FontWeight = FontWeight.Medium, TextTrimming = TextTrimming.CharacterEllipsis };
+            name = new TextBlock { FontWeight = FontWeight.Medium, TextTrimming = TextTrimming.CharacterEllipsis };
+            MainWindow.Bidi(name, j.Name, w.UiLang == "fa");
             Grid.SetColumn(name, 1);
             g.Children.Add(name);
             detail = new TextBlock { FontSize = 12, Opacity = 0.65, TextTrimming = TextTrimming.CharacterEllipsis };
@@ -1092,7 +1112,7 @@ namespace WhisperLite.App
             string d = job.Detail;
             if (string.IsNullOrEmpty(d))
                 d = job.State == JobState.Waiting ? win.Tr(job.Path.EndsWith(".srt", StringComparison.OrdinalIgnoreCase) ? "waiting_srt" : "waiting") : "";
-            detail.Text = d;
+            MainWindow.Bidi(detail, d, win.UiLang == "fa");
             bar.Value = job.Progress;
             bar.IsVisible = job.State == JobState.Working;
             string c;
