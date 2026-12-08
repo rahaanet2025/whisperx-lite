@@ -101,7 +101,7 @@ jobs:
           ls -la pkg
           if [ "${RUNNER_OS}" = Linux ]; then
             for f in pkg/whisper-cli pkg/parakeet-cli; do readelf -d "$f" | grep -E 'RPATH|RUNPATH|NEEDED' || true; done
-            for f in pkg/*; do objdump -T "$f" 2>/dev/null | grep -o 'GLIBC_[0-9.]*\|GLIBCXX_[0-9.]*' ; done | sort -Vu | tail -n 4
+            for f in pkg/*; do objdump -T "$f" 2>/dev/null | grep -o 'GLIBC_[0-9.]*\|GLIBCXX_[0-9.]*' || true; done | sort -Vu | tail -n 4
           else
             otool -L pkg/whisper-cli
             codesign --force --sign - pkg/whisper-cli pkg/whisper-vad-speech-segments pkg/whisper-quantize pkg/parakeet-cli
