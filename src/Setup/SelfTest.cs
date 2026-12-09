@@ -36,6 +36,7 @@ namespace WhisperLite.Setup
                 Languages();
                 Converter(dir);
                 Engines();
+                Programs();
             }
             catch (Exception e)
             {
@@ -232,6 +233,16 @@ namespace WhisperLite.Setup
                 case "decoder.embed_tokens.weight": return "decoder.token_embedding.weight";
             }
             return n;
+        }
+
+        static void Programs()
+        {
+            // a program that fills its error stream must not hang the caller (this is how
+            // the installer checks the engines: whisper-cli prints its help to stderr)
+            string self = Environment.ProcessPath;
+            var t = System.Diagnostics.Stopwatch.StartNew();
+            string o = self == null ? null : Platform.Capture(self, "_noise", 60000);
+            Check(o == "quiet ok", "running a program with a full error stream (" + t.ElapsedMilliseconds + " ms)");
         }
 
         static void Engines()

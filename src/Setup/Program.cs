@@ -35,6 +35,11 @@ namespace WhisperLite.Setup
                     case "convert": return rest.Count == 2 ? Convert(rest[0], rest[1]) : Usage();
                     case "uninstall": return Uninstall(rest);
                     case "selftest": return SelfTest.Run();
+                    case "_noise":
+                        // used by the self-test: much more on stderr than a pipe holds
+                        Console.Error.Write(new string('x', 300000));
+                        Console.Out.Write("quiet ok");
+                        return 0;
                     case "version": case "--version":
                         Console.WriteLine("WhisperX Lite " + Version());
                         return 0;

@@ -1,3 +1,5 @@
+**2.0.1:** fixes the Windows installer stopping after "Speech engine: already installed" on some PCs (mostly with an NVIDIA card). Just run the installer again; nothing is downloaded twice.
+
 **Download the file for your system**, unpack it, and run the installer inside
 (`Install.bat` on Windows, right-click → Open on `Install.command` on macOS,
 `./Install.sh` on Linux). Or use the one-line commands in the README.

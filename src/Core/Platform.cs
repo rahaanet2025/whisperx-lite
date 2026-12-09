@@ -226,7 +226,7 @@ namespace WhisperLite
             return 8;
         }
 
-        public static string Capture(string exe, string args, int timeoutMs = 15000)
+        public static string Capture(string exe, string args, int timeoutMs = 60000)
         {
             try
             {
@@ -234,13 +234,25 @@ namespace WhisperLite
                 {
                     UseShellExecute = false, CreateNoWindow = true,
                     RedirectStandardOutput = true, RedirectStandardError = true,
-                    StandardOutputEncoding = Encoding.UTF8,
+                    RedirectStandardInput = true,
+                    StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8,
                 };
                 using (var p = Process.Start(psi))
                 {
-                    string o = p.StandardOutput.ReadToEnd();
-                    p.WaitForExit(timeoutMs);
-                    return p.ExitCode == 0 ? o : null;
+                    // Both streams are read at the same time: a program that writes a lot to one
+                    // of them (whisper-cli prints its help and CUDA messages to stderr) would
+                    // otherwise fill the pipe (4 KB on Windows) and wait forever.
+                    try { p.StandardInput.Close(); } catch { }
+                    var o = p.StandardOutput.ReadToEndAsync();
+                    var e = p.StandardError.ReadToEndAsync();
+                    if (!p.WaitForExit(timeoutMs))
+                    {
+                        try { p.Kill(true); } catch { }
+                        return null;
+                    }
+                    p.WaitForExit();
+                    if (!System.Threading.Tasks.Task.WaitAll(new System.Threading.Tasks.Task[] { o, e }, 5000)) return null;
+                    return p.ExitCode == 0 ? o.Result : null;
                 }
             }
             catch { return null; }
