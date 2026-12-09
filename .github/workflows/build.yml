@@ -196,10 +196,24 @@ jobs:
           if gh release view "$tag" > /dev/null 2>&1; then
             # keep the checksums of packages built earlier, replace those built now
             gh release download "$tag" -p SHA256SUMS.txt -D old > /dev/null 2>&1 || true
-            (cd dist && sha256sum WhisperX-Lite-* > new.txt)
-            { [ -f old/SHA256SUMS.txt ] && grep -v -F -f <(awk '{print $2}' dist/new.txt) old/SHA256SUMS.txt; cat dist/new.txt; } | sort -k2 > dist/SHA256SUMS.txt
-            rm dist/new.txt
-            gh release upload "$tag" dist/* --clobber
+            (cd dist && sha256sum WhisperX-Lite-* > ../new.txt)
+            touch old.txt
+            [ -s old/SHA256SUMS.txt ] && grep -v -F -f <(awk '{print $2}' new.txt) old/SHA256SUMS.txt > old.txt || true
+            cat old.txt new.txt | sort -k2 > dist/SHA256SUMS.txt
+            wc -c dist/SHA256SUMS.txt; cat dist/SHA256SUMS.txt
+            # one file at a time, packages before checksums, each retried; a failed
+            # upload must never leave the release without a package
+            up() {
+              for i in 1 2 3 4; do
+                gh release upload "$tag" "$1" --clobber && return 0
+                echo "upload of $1 failed (attempt $i)"; sleep $((i * 15))
+              done
+              return 1
+            }
+            ok=1
+            for f in dist/WhisperX-Lite-*; do up "$f" || ok=0; done
+            up dist/SHA256SUMS.txt || ok=0
+            [ "$ok" = 1 ]
           else
             (cd dist && sha256sum WhisperX-Lite-* > SHA256SUMS.txt)
             gh release create "$tag" dist/* --target "$GITHUB_SHA" --latest --title "WhisperX Lite $ver" --notes-file .github/release-notes.md
