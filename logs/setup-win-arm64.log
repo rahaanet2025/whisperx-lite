@@ -1,0 +1,6 @@
+  Determining projects to restore...
+  Restored D:\a\whisperx-lite\whisperx-lite\src\Setup\Setup.csproj (in 12.43 sec).
+  Restored D:\a\whisperx-lite\whisperx-lite\src\Core\Core.csproj (in 12.43 sec).
+  Core -> D:\a\whisperx-lite\whisperx-lite\src\Core\bin\Release\net8.0\WhisperLite.Core.dll
+  Setup -> D:\a\whisperx-lite\whisperx-lite\src\Setup\bin\Release\net8.0\win-arm64\wxl-setup.dll
+  Setup -> D:\a\whisperx-lite\whisperx-lite\out\setup\

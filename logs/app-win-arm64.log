@@ -1,0 +1,6 @@
+  Determining projects to restore...
+  Restored D:\a\whisperx-lite\whisperx-lite\src\App\App.csproj (in 9.58 sec).
+  1 of 2 projects are up-to-date for restore.
+  Core -> D:\a\whisperx-lite\whisperx-lite\src\Core\bin\Release\net8.0\WhisperLite.Core.dll
+  App -> D:\a\whisperx-lite\whisperx-lite\src\App\bin\Release\net8.0\win-arm64\WhisperXLite.dll
+  App -> D:\a\whisperx-lite\whisperx-lite\out\app\

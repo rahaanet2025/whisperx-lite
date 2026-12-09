@@ -1,0 +1,21 @@
+++ sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props
++ ver=2.0.1
++ tag=v2.0.1
++ mkdir -p dist
++ cp got/pkg-linux-arm64/WhisperX-Lite-linux-arm64.tar.gz got/pkg-linux-x64/WhisperX-Lite-linux-x64.tar.gz got/pkg-macos-arm64/WhisperX-Lite-macos-arm64.tar.gz got/pkg-macos-x64/WhisperX-Lite-macos-x64.tar.gz got/pkg-windows-arm64/WhisperX-Lite-windows-arm64.zip got/pkg-windows-x64/WhisperX-Lite-windows-x64.zip dist/
++ ls dist/WhisperX-Lite-linux-arm64.tar.gz dist/WhisperX-Lite-linux-x64.tar.gz dist/WhisperX-Lite-macos-arm64.tar.gz dist/WhisperX-Lite-macos-x64.tar.gz dist/WhisperX-Lite-windows-arm64.zip dist/WhisperX-Lite-windows-x64.zip
++ ls -la dist
+total 402900
+drwxr-xr-x  2 runner runner     4096 Dec  9 08:44 .
+drwxr-xr-x 12 runner runner     4096 Dec  9 08:44 ..
+-rw-r--r--  1 runner runner 65403182 Dec  9 08:44 WhisperX-Lite-linux-arm64.tar.gz
+-rw-r--r--  1 runner runner 68470093 Dec  9 08:44 WhisperX-Lite-linux-x64.tar.gz
+-rw-r--r--  1 runner runner 68869909 Dec  9 08:44 WhisperX-Lite-macos-arm64.tar.gz
+-rw-r--r--  1 runner runner 72322892 Dec  9 08:44 WhisperX-Lite-macos-x64.tar.gz
+-rw-r--r--  1 runner runner 67293707 Dec  9 08:44 WhisperX-Lite-windows-arm64.zip
+-rw-r--r--  1 runner runner 70190288 Dec  9 08:44 WhisperX-Lite-windows-x64.zip
++ gh release view v2.0.1
++ cd dist
++ sha256sum WhisperX-Lite-linux-arm64.tar.gz WhisperX-Lite-linux-x64.tar.gz WhisperX-Lite-macos-arm64.tar.gz WhisperX-Lite-macos-x64.tar.gz WhisperX-Lite-windows-arm64.zip WhisperX-Lite-windows-x64.zip
++ gh release create v2.0.1 dist/SHA256SUMS.txt dist/WhisperX-Lite-linux-arm64.tar.gz dist/WhisperX-Lite-linux-x64.tar.gz dist/WhisperX-Lite-macos-arm64.tar.gz dist/WhisperX-Lite-macos-x64.tar.gz dist/WhisperX-Lite-windows-arm64.zip dist/WhisperX-Lite-windows-x64.zip --target 64e56bb102bf26dd08020cb65d749b6b840379af --latest --title 'WhisperX Lite 2.0.1' --notes-file .github/release-notes.md
+https://github.com/rahaanet2025/whisperx-lite/releases/tag/v2.0.1

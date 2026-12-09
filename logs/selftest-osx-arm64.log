@@ -1,0 +1,30 @@
+selftest on macos-arm64
+  ok    word list and mel filters built in (611009 bytes)
+  ok    json numbers
+  ok    json strings
+  ok    json big integers
+  ok    json writes what it reads
+  ok    srt format
+  ok    srt hours
+  ok    srt read back
+  ok    vtt format
+  ok    word list rules (5)
+  ok    corrections, Persian digits and letters: اینستاگرام در ساعت ۴:۳۰ و عدد ۱۲ و یک
+  ok    hint words: اینستاگرام
+  ok    fixed file and flagged guess
+  ok    wav header
+  ok    wav slice
+  ok    loudness frames
+  ok    speech split into pieces (4)
+  ok    pieces no longer than the limit
+  ok    pieces do not overlap
+  ok    detects Persian
+  ok    detects Turkish
+  ok    detects English
+  ok    converter header
+  ok    converter output size (625189 vs 625189, 50 tensors)
+  ok    engine downloads for macos-arm64
+  ok    model list
+  ok    running a program with a full error stream (132 ms)
+all passed
+WhisperX Lite 2.0.1

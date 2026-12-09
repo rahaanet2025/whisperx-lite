@@ -1,0 +1,52 @@
+commit=64e56bb102bf26dd08020cb65d749b6b840379af
+run=https://github.com/rahaanet2025/whisperx-lite/actions/runs/48263335309
+assets=success
+build=success
+screens=success
+packages:
+got/pkg-linux-arm64/:
+total 63884
+drwxr-xr-x  2 runner runner     4096 Dec  9 08:44 .
+drwxr-xr-x 17 runner runner     4096 Dec  9 08:44 ..
+-rw-r--r--  1 runner runner 65403182 Dec  9 08:44 WhisperX-Lite-linux-arm64.tar.gz
+
+got/pkg-linux-x64/:
+total 66876
+drwxr-xr-x  2 runner runner     4096 Dec  9 08:44 .
+drwxr-xr-x 17 runner runner     4096 Dec  9 08:44 ..
+-rw-r--r--  1 runner runner 68470093 Dec  9 08:44 WhisperX-Lite-linux-x64.tar.gz
+
+got/pkg-macos-arm64/:
+total 67264
+drwxr-xr-x  2 runner runner     4096 Dec  9 08:44 .
+drwxr-xr-x 17 runner runner     4096 Dec  9 08:44 ..
+-rw-r--r--  1 runner runner 68869909 Dec  9 08:44 WhisperX-Lite-macos-arm64.tar.gz
+
+got/pkg-macos-x64/:
+total 70636
+drwxr-xr-x  2 runner runner     4096 Dec  9 08:44 .
+drwxr-xr-x 17 runner runner     4096 Dec  9 08:44 ..
+-rw-r--r--  1 runner runner 72322892 Dec  9 08:44 WhisperX-Lite-macos-x64.tar.gz
+
+got/pkg-windows-arm64/:
+total 65728
+drwxr-xr-x  2 runner runner     4096 Dec  9 08:44 .
+drwxr-xr-x 17 runner runner     4096 Dec  9 08:44 ..
+-rw-r--r--  1 runner runner 67293707 Dec  9 08:44 WhisperX-Lite-windows-arm64.zip
+
+got/pkg-windows-x64/:
+total 68560
+drwxr-xr-x  2 runner runner     4096 Dec  9 08:44 .
+drwxr-xr-x 17 runner runner     4096 Dec  9 08:44 ..
+-rw-r--r--  1 runner runner 70190288 Dec  9 08:44 WhisperX-Lite-windows-x64.zip
+assets: success
+build (win-x64, windows-latest, windows-x64, true): success
+build (win-arm64, windows-latest, windows-arm64, false): success
+screens: success
+build (osx-x64, macos-latest, macos-x64, false): success
+build (linux-arm64, ubuntu-22.04, linux-arm64, false): success
+build (osx-arm64, macos-latest, macos-arm64, true): success
+build (linux-x64, ubuntu-22.04, linux-x64, true): success
+publish: 
+  step Results to the ci-logs branch: 
+  step Post Run actions/checkout@v5: 

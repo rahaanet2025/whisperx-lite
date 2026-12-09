@@ -1,0 +1,6 @@
+  Determining projects to restore...
+  Restored /Users/runner/work/whisperx-lite/whisperx-lite/src/Setup/Setup.csproj (in 2.36 sec).
+  Restored /Users/runner/work/whisperx-lite/whisperx-lite/src/Core/Core.csproj (in 2.36 sec).
+  Core -> /Users/runner/work/whisperx-lite/whisperx-lite/src/Core/bin/Release/net8.0/WhisperLite.Core.dll
+  Setup -> /Users/runner/work/whisperx-lite/whisperx-lite/src/Setup/bin/Release/net8.0/osx-arm64/wxl-setup.dll
+  Setup -> /Users/runner/work/whisperx-lite/whisperx-lite/out/setup/

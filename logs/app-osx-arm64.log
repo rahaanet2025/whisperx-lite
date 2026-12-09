@@ -1,0 +1,6 @@
+  Determining projects to restore...
+  Restored /Users/runner/work/whisperx-lite/whisperx-lite/src/App/App.csproj (in 4.29 sec).
+  1 of 2 projects are up-to-date for restore.
+  Core -> /Users/runner/work/whisperx-lite/whisperx-lite/src/Core/bin/Release/net8.0/WhisperLite.Core.dll
+  App -> /Users/runner/work/whisperx-lite/whisperx-lite/src/App/bin/Release/net8.0/osx-arm64/WhisperXLite.dll
+  App -> /Users/runner/work/whisperx-lite/whisperx-lite/out/app/
