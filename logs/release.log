@@ -1,0 +1,8 @@
+total 38828
+drwxr-xr-x 2 runner runner     4096 Dec  9 05:16 .
+drwxr-xr-x 4 runner runner     4096 Dec  9 05:16 ..
+-rw-r--r-- 1 runner runner  5614968 Dec  9 05:16 whisper-b5454-linux-arm64.tar.gz
+-rw-r--r-- 1 runner runner 21830362 Dec  9 05:16 whisper-b5454-linux-x64.tar.gz
+-rw-r--r-- 1 runner runner  7636571 Dec  9 05:16 whisper-b5454-macos-arm64.tar.gz
+-rw-r--r-- 1 runner runner  4661452 Dec  9 05:16 whisper-b5454-macos-x64.tar.gz
+https://github.com/rahaanet2025/whisperx-lite/releases/tag/engines-b5454

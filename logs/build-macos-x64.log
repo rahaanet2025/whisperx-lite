@@ -1,0 +1,55 @@
+[1/50] Building C object ggml/src/CMakeFiles/ggml-base.dir/ggml-alloc.c.o
+[2/50] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml.cpp.o
+[3/50] Building C object ggml/src/CMakeFiles/ggml-base.dir/ggml.c.o
+[4/50] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml-backend.cpp.o
+[5/50] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml-threading.cpp.o
+[6/50] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml-opt.cpp.o
+[7/50] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml-backend-meta.cpp.o
+[8/50] Building C object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/ggml-cpu.c.o
+[9/50] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/ggml-cpu.cpp.o
+[10/50] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/hbm.cpp.o
+[11/50] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/gguf.cpp.o
+[12/50] Building C object ggml/src/CMakeFiles/ggml-base.dir/ggml-quants.c.o
+[13/50] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/traits.cpp.o
+[14/50] Building C object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/quants.c.o
+[15/50] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/amx/mmq.cpp.o
+[16/50] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/amx/amx.cpp.o
+[17/50] Linking CXX static library ggml/src/libggml-base.a
+[18/50] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/tiled/tiled-kernel.cpp.o
+[19/50] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/repack.cpp.o
+[20/50] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/unary-ops.cpp.o
+[21/50] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/binary-ops.cpp.o
+[22/50] Building C object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/arch/x86/quants.c.o
+[23/50] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/tiled/tiled.cpp.o
+[24/50] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/vec.cpp.o
+[25/50] Building CXX object ggml/src/CMakeFiles/ggml.dir/ggml-backend-dl.cpp.o
+[26/50] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/arch/x86/repack.cpp.o
+[27/50] Building CXX object ggml/src/CMakeFiles/ggml.dir/ggml-backend-reg.cpp.o
+[28/50] Building CXX object src/CMakeFiles/whisper.dir/aneforge/whisper-aneforge.cpp.o
+[29/50] Building CXX object ggml/src/ggml-blas/CMakeFiles/ggml-blas.dir/ggml-blas.cpp.o
+[30/50] Linking CXX static library ggml/src/ggml-blas/libggml-blas.a
+[31/50] Building CXX object src/CMakeFiles/parakeet.dir/parakeet.cpp.o
+[32/50] Building CXX object examples/CMakeFiles/common.dir/common.cpp.o
+[33/50] Building CXX object examples/CMakeFiles/common.dir/common-ggml.cpp.o
+[34/50] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/ops.cpp.o
+[35/50] Building CXX object examples/CMakeFiles/common.dir/grammar-parser.cpp.o
+[36/50] Linking CXX static library ggml/src/libggml-cpu.a
+[37/50] Linking CXX static library ggml/src/libggml.a
+[38/50] Linking CXX static library src/libparakeet.a
+[39/50] Building CXX object examples/quantize/CMakeFiles/whisper-quantize.dir/quantize.cpp.o
+[40/50] Building CXX object examples/cli/CMakeFiles/whisper-cli.dir/cli.cpp.o
+[41/50] Building CXX object examples/vad-speech-segments/CMakeFiles/whisper-vad-speech-segments.dir/speech.cpp.o
+[42/50] Building CXX object src/CMakeFiles/whisper.dir/whisper.cpp.o
+[43/50] Linking CXX static library src/libwhisper.a
+[44/50] Building CXX object examples/parakeet-cli/CMakeFiles/parakeet-cli.dir/parakeet-cli.cpp.o
+[45/50] Building CXX object examples/CMakeFiles/common.dir/common-whisper.cpp.o
+In file included from /Users/runner/work/whisperx-lite/whisperx-lite/src/examples/common-whisper.cpp:247:
+/Users/runner/work/whisperx-lite/whisperx-lite/src/examples/stb_vorbis.c:1404:75: warning: pointer comparison always evaluates to false [-Wtautological-compare]
+ 1404 |       if (f->stream_start + loc >= f->stream_end || f->stream_start + loc < f->stream_start) {
+      |                                                                           ^
+1 warning generated.
+[46/50] Linking CXX static library examples/libcommon.a
+[47/50] Linking CXX executable bin/whisper-cli
+[48/50] Linking CXX executable bin/parakeet-cli
+[49/50] Linking CXX executable bin/whisper-vad-speech-segments
+[50/50] Linking CXX executable bin/whisper-quantize

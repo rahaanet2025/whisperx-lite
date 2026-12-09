@@ -1,0 +1,9 @@
+commit=39ae9dfc6e4788cfa466069623477313571b5ac4
+build=success
+release=success
+build (linux-arm64, ubuntu-22.04-arm): success
+build (macos-arm64, macos-latest): success
+build (linux-x64, ubuntu-22.04): success
+build (macos-x64, macos-latest): success
+release: success
+report: 
